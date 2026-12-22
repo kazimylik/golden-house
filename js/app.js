@@ -66,11 +66,14 @@ const SCENE = { w: 2400, h: 1675, l: 40, r: 2056 };
 const pct = (v, of) => (v / of * 100).toFixed(3) + '%';
 const inStreet = h => !S.only || h.t === S.only;
 const status = h => !inStreet(h) ? 'off' : state(h);
+const glow = (h, src, W, H, [x, y, w]) => '<img class="glow glow-' + h.n + '" src="media/' + src + '.jpg?v=6" alt="" loading="lazy" style="left:' + pct(x, W) + ';top:' + pct(y, H) + ';width:' + pct(w, W) + '">';
+const ownShot = h => '<img src="media/house-' + h.n + '-night.jpg?v=6" alt="" loading="lazy">' + glow(h, 'house-' + h.n + '-light', h.own.w, h.own.h, h.own.light);
+const onScene = HOUSES.filter(h => !h.own), apart = HOUSES.filter(h => h.own);
 function scene() {
   const src = innerWidth < 700 ? 'scene-night-sm' : 'scene-night';
-  return '<div class="cam" id="cam"><img src="media/' + src + '.jpg?v=5" alt="Дома Golden House в снегу, за ними хребет">' +
-    HOUSES.map(h => { const [x, y, w, hh] = h.light; return '<img class="glow" id="glow-' + h.n + '" src="media/light-' + h.n + '.jpg?v=5" alt="" style="left:' + pct(x, SCENE.w) + ';top:' + pct(y, SCENE.h) + ';width:' + pct(w, SCENE.w) + '">'; }).join('') +
-    HOUSES.map(h => '<div class="hit" data-hit="' + h.n + '" style="left:' + pct(h.x[0], SCENE.w) + ';width:' + pct(h.x[1] - h.x[0], SCENE.w) + '"></div>').join('') + '</div>';
+  return '<div class="cam" id="cam"><img src="media/' + src + '.jpg?v=6" alt="Дома Golden House в снегу, за ними хребет">' + onScene.map(h => glow(h, 'light-' + h.n, SCENE.w, SCENE.h, h.light)).join('') +
+    onScene.map(h => '<div class="hit" data-hit="' + h.n + '" style="left:' + pct(h.x[0], SCENE.w) + ';width:' + pct(h.x[1] - h.x[0], SCENE.w) + '"></div>').join('') + '</div>' +
+    apart.map(h => '<div class="solo-shot" id="solo-' + h.n + '"><div>' + ownShot(h) + '</div></div>').join('');
 }
 function houseTag(h) {
   const st = status(h), t = type(h);
@@ -79,29 +82,36 @@ function houseTag(h) {
 }
 function paintStreet() {
   const box = $('#tags'); if (!box) return;
-  if (!box.children.length) box.innerHTML = HOUSES.map(h => '<button type="button" class="tag" data-house="' + h.n + '"><img src="' + img(h.pic) + '" alt="" loading="lazy"><b>' + h.n + '</b><span><em>' + type(h).short + '</em><small></small></span></button>').join('');
+  const tag = h => '<button type="button" class="tag" data-house="' + h.n + '">' + (h.own ? '<span class="pano"><span style="aspect-ratio:' + h.own.w + '/' + h.own.h + ';transform:translateY(-' + h.own.shift + '%)">' + ownShot(h) + '</span></span>' : '') + '<img src="' + img(h.pic) + '" alt="" loading="lazy"><b>' + h.n + '</b><span class="cap"><em></em><small></small></span></button>';
+  if (!box.children.length) box.innerHTML = onScene.map(tag).join('') + (apart.length ? '<p class="apart">Ещё ' + apart.length + ' ' + plural(apart.length, 'дом', 'дома', 'домов') + ' на территории</p>' : '') + '<div class="apart-row">' + apart.map(tag).join('') + '</div>';
   HOUSES.forEach(h => {
     const { st, note, label } = houseTag(h), b = $('[data-house="' + h.n + '"]', box), on = S.house === h.n;
-    b.className = 'tag ' + st; b.disabled = st !== 'free'; b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', label); $('small', b).textContent = note; $('em', b).textContent = type(h).short + (on ? ', выбран' : '');
-    $('#glow-' + h.n).classList.toggle('on', st === 'free'); $('#glow-' + h.n).classList.toggle('picked', on);
-    $('[data-hit="' + h.n + '"]').classList.toggle('can', st === 'free');
+    b.className = 'tag ' + st + (h.own ? ' own' : ''); b.disabled = st !== 'free'; b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', label); $('.cap small', b).textContent = note; $('.cap em', b).textContent = type(h).short + (on ? ', выбран' : '');
+    $$('.glow-' + h.n).forEach(g => { g.classList.toggle('on', st === 'free'); g.classList.toggle('picked', on); });
+    const hit = $('[data-hit="' + h.n + '"]'); if (hit) hit.classList.toggle('can', st === 'free');
   });
   camera();
 }
 let camAt = 3;
+const isPhone = () => innerWidth < 700;
 function camera() {
-  const c = $('#cam'); if (!c) return; const b = c.parentElement, w = b.clientWidth, h = b.clientHeight, phone = innerWidth <= 1200;
-  const k = Math.max(w / (SCENE.r - SCENE.l), h / SCENE.h) * (phone ? 1.02 : 1), f = house(camAt), fx = phone ? (f.x[0] + f.x[1]) / 2 : (SCENE.l + SCENE.r) / 2;
+  const c = $('#cam'); if (!c) return; const b = c.parentElement, w = b.clientWidth, h = b.clientHeight, phone = isPhone(), f = house(camAt);
+  const gap = innerWidth <= 1200 ? 90 : 150, k = Math.max(w / (SCENE.r - SCENE.l), h / SCENE.h) * (phone ? 1.02 : 1), fx = phone && f.x ? (f.x[0] + f.x[1]) / 2 : phone ? SCENE.r : (SCENE.l + SCENE.r) / 2;
   const x = Math.min(-SCENE.l * k, Math.max(w - SCENE.r * k, w / 2 - fx * k));
-  const y = Math.min(0, Math.max(h - SCENE.h * k, h - (phone ? 90 : 150) - 1210 * k));
+  const y = Math.min(0, Math.max(h - SCENE.h * k, h - gap - 1210 * k));
   c.style.width = SCENE.w * k + 'px'; c.style.height = SCENE.h * k + 'px'; c.style.transform = 'translate(' + x + 'px,' + y + 'px)';
+  apart.forEach(a => {
+    const box = $('#solo-' + a.n), el = box.firstElementChild, q = Math.max(w / a.own.w, h / a.own.h);
+    box.classList.toggle('on', phone && camAt === a.n);
+    el.style.width = a.own.w * q + 'px'; el.style.height = a.own.h * q + 'px'; el.style.transform = 'translate(' + (w - a.own.w * q) / 2 + 'px,' + Math.min(0, Math.max(h - a.own.h * q, h - 64 - a.own.base * q)) + 'px)';
+  });
 }
 function followTags() {
-  const box = $('#tags'); if (!box || innerWidth > 1200) return; const mid = box.scrollLeft + box.clientWidth / 2;
-  const near = [...box.children].reduce((a, b) => Math.abs(b.offsetLeft + b.offsetWidth / 2 - mid) < Math.abs(a.offsetLeft + a.offsetWidth / 2 - mid) ? b : a);
+  const box = $('#tags'); if (!box || !isPhone()) return; const mid = box.scrollLeft + box.clientWidth / 2;
+  const near = $$('.tag', box).reduce((a, b) => Math.abs(b.offsetLeft + b.offsetWidth / 2 - mid) < Math.abs(a.offsetLeft + a.offsetWidth / 2 - mid) ? b : a);
   if (+near.dataset.house !== camAt) { camAt = +near.dataset.house; camera(); }
 }
-const showTag = n => { const box = $('#tags'), b = box && $('[data-house="' + n + '"]', box); if (b && innerWidth <= 1200) box.scrollTo({ left: b.offsetLeft - (box.clientWidth - b.offsetWidth) / 2, behavior: calm ? 'auto' : 'smooth' }); };
+const showTag = n => { const box = $('#tags'), b = box && $('[data-house="' + n + '"]', box); if (b && isPhone()) box.scrollTo({ left: b.offsetLeft - (box.clientWidth - b.offsetWidth) / 2, behavior: calm ? 'auto' : 'smooth' }); };
 function calendar() {
   const t = day(TODAY), ref = cur() || pool().slice().sort((a, b) => type(a).price[0] - type(b).price[0])[0] || street()[0];
   const months = [0, 1].map(i => {
