@@ -62,14 +62,14 @@ const pool = () => cur() ? [cur()] : street().filter(fits);
 const dayFree = d => pool().some(h => isFree(h, d));
 const canEnd = d => !!S.from && !S.to && d > S.from && pool().some(h => canBook(h, S.from, d));
 const state = h => !fits(h) ? 'small' : S.from && S.to ? (canBook(h, S.from, S.to) ? 'free' : 'busy') : S.from ? (isFree(h, S.from) ? 'free' : 'busy') : 'free';
-const SCENE = { w: 3375, h: 1675 };
+const SCENE = { w: 2400, h: 1675, l: 40, r: 2056 };
 const pct = (v, of) => (v / of * 100).toFixed(3) + '%';
 const inStreet = h => !S.only || h.t === S.only;
 const status = h => !inStreet(h) ? 'off' : state(h);
 function scene() {
   const src = innerWidth < 700 ? 'scene-night-sm' : 'scene-night';
-  return '<div class="cam" id="cam"><img src="media/' + src + '.jpg?v=3" alt="Шесть домов Golden House вечером">' +
-    HOUSES.map(h => { const [x, y, w, hh] = h.light; return '<img class="glow" id="glow-' + h.n + '" src="media/light-' + h.n + '.jpg?v=3" alt="" style="left:' + pct(x, SCENE.w) + ';top:' + pct(y, SCENE.h) + ';width:' + pct(w, SCENE.w) + '">'; }).join('') +
+  return '<div class="cam" id="cam"><img src="media/' + src + '.jpg?v=5" alt="Дома Golden House в снегу, за ними хребет">' +
+    HOUSES.map(h => { const [x, y, w, hh] = h.light; return '<img class="glow" id="glow-' + h.n + '" src="media/light-' + h.n + '.jpg?v=5" alt="" style="left:' + pct(x, SCENE.w) + ';top:' + pct(y, SCENE.h) + ';width:' + pct(w, SCENE.w) + '">'; }).join('') +
     HOUSES.map(h => '<div class="hit" data-hit="' + h.n + '" style="left:' + pct(h.x[0], SCENE.w) + ';width:' + pct(h.x[1] - h.x[0], SCENE.w) + '"></div>').join('') + '</div>';
 }
 function houseTag(h) {
@@ -88,11 +88,12 @@ function paintStreet() {
   });
   camera();
 }
-let camAt = 5;
+let camAt = 3;
 function camera() {
   const c = $('#cam'); if (!c) return; const b = c.parentElement, w = b.clientWidth, h = b.clientHeight, phone = innerWidth <= 1200;
-  const k = Math.max(w / SCENE.w, h / SCENE.h) * (phone ? 1.12 : 1), f = house(camAt), fx = phone ? (f.x[0] + f.x[1]) / 2 : SCENE.w / 2, fy = phone ? 960 : SCENE.h * .55;
-  const x = Math.min(0, Math.max(w - SCENE.w * k, w / 2 - fx * k)), y = Math.min(0, Math.max(h - SCENE.h * k, h * .58 - fy * k));
+  const k = Math.max(w / (SCENE.r - SCENE.l), h / SCENE.h) * (phone ? 1.02 : 1), f = house(camAt), fx = phone ? (f.x[0] + f.x[1]) / 2 : (SCENE.l + SCENE.r) / 2;
+  const x = Math.min(-SCENE.l * k, Math.max(w - SCENE.r * k, w / 2 - fx * k));
+  const y = Math.min(0, Math.max(h - SCENE.h * k, h - (phone ? 90 : 150) - 1210 * k));
   c.style.width = SCENE.w * k + 'px'; c.style.height = SCENE.h * k + 'px'; c.style.transform = 'translate(' + x + 'px,' + y + 'px)';
 }
 function followTags() {
@@ -204,7 +205,7 @@ function houseBlock(t, solo) {
     '<div class="film" tabindex="0" role="group" aria-label="' + t.name + ': фотографии, лента листается">' + t.photos.map((p, i) => '<button type="button" data-photo="' + i + '" data-of="' + t.id + '" aria-label="Открыть фото: ' + p[1] + '"><img src="' + img(p[0]) + '" alt="' + p[1] + '"' + (i > 2 ? ' loading="lazy"' : '') + '></button>').join('') + '</div>' +
     '<div class="in house-foot"><dl>' + t.spec.map(x => '<div><dt>' + x[0] + '</dt><dd>' + x[1] + '</dd></div>').join('') + '</dl><div class="arrows"><button type="button" class="round" data-film="-1" aria-label="Предыдущие фото">‹</button><button type="button" class="round" data-film="1" aria-label="Следующие фото">›</button></div></div></article>';
 }
-const bookingBlock = () => '<section class="booking" id="booking"><div class="scene">' + scene() + '<div class="in sky"><h2>Где горит свет, там&nbsp;свободно</h2><p id="lit" aria-live="polite"></p></div><div class="bar" id="bar"></div></div><div class="tags" id="tags" role="group" aria-label="Выбор дома"></div></section><section class="order" id="order"></section>';
+const bookingBlock = () => '<section class="booking" id="booking"><div class="in bk-top"><div class="sky"><h2>Где горит свет, там&nbsp;свободно</h2><p id="lit" aria-live="polite"></p></div><div class="bar" id="bar"></div></div><div class="scene">' + scene() + '</div><div class="tags" id="tags" role="group" aria-label="Выбор дома"></div></section><section class="order" id="order"></section>';
 const stars = n => '<span class="stars" style="--n:' + n + '" role="img" aria-label="' + String(n).replace('.', ',') + ' из 5"></span>';
 function reviewsBlock() {
   const place = (url, name, n, c) => '<a href="' + url + '" target="_blank" rel="noopener">' + stars(n) + '<span><b>' + String(n).replace('.', ',') + '</b> ' + name + ' <small>' + c + ' оценок</small></span></a>';
@@ -246,7 +247,7 @@ function render() {
   refresh(); watch();
   frameSky(); topBar(); syncRevs();
   if ($('#revs')) $('#revs').addEventListener('scroll', syncRevs, { passive: true });
-  if ($('#tags')) { $('#tags').addEventListener('scroll', followTags, { passive: true }); camAt = S.house || (S.only === 'big' ? 2 : 5); camera(); requestAnimationFrame(() => showTag(camAt)); }
+  if ($('#tags')) { $('#tags').addEventListener('scroll', followTags, { passive: true }); camAt = S.house || (S.only === 'big' ? 1 : 3); camera(); requestAnimationFrame(() => showTag(camAt)); }
   if (pending) { const id = pending; pending = null; requestAnimationFrame(() => scrollToId(id)); } else scrollTo(0, 0);
 }
 function only(id) {
