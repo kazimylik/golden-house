@@ -349,6 +349,7 @@ details p{padding:0 2rem 1.3rem 0;color:#e9dfd6}
 }
 @media (min-width:700px) and (max-width:1200px){
   .sky{text-align:center}
-  .sky h2{max-width:none;font-size:clamp(2rem,4vw,3rem)}
+  .sky h2,.sky p{max-width:none}
+  .sky h2{font-size:clamp(2rem,4vw,3rem)}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
