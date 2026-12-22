@@ -32,7 +32,7 @@ const price = (h, s) => type(h).price[season(s)];
 const BUSY = {};
 HOUSES.forEach((h, i) => {
   const set = BUSY[h.n] = new Set(), t = day(TODAY);
-  for (let m = 0; m <= SITE.horizonMonths; m++) [[(m * 5 + i * 4) % 13 + 1, 3 + (m + i) % 3], [(m * 3 + i * 5) % 11 + 16, 2 + (m + i) % 4]]
+  for (let m = 0; m <= SITE.horizonMonths; m++) [[(m * 5 + i * 4) % 13 + 1, 2 + (m + i) % 2], [(m * 3 + i * 4) % 11 + 16, 2 + (m + i) % 3]]
     .forEach(([d, len]) => { for (let k = 0; k < len; k++) set.add(iso(new Date(t.getFullYear(), t.getMonth() + m, d + k))); });
 });
 const isFree = (h, s) => s >= TODAY && s <= LAST && !BUSY[h.n].has(s);
@@ -53,10 +53,15 @@ function nearest(a, b, g) {
   }
   return null;
 }
-const S = { house: null, only: null, from: null, to: null, guests: 2, off: 0, step: 'pick', extras: new Set(), promo: '', promoErr: '', pay: 'Перевод', f: {} };
+function nearestFor(h, a, b) {
+  const len = nights(a, b).length;
+  for (let i = 1; i < 60; i++) for (const k of [i, -i]) { const x = add(a, k), y = add(x, len); if (canBook(h, x, y)) return [x, y]; }
+  return null;
+}
+const S = { moved: '', want: null, house: null, only: null, from: null, to: null, guests: 2, off: 0, step: 'pick', extras: new Set(), promo: '', promoErr: '', pay: 'Перевод', f: {} };
 const lastOff = SITE.horizonMonths - 1;
 { const d = day(TODAY); if (new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate() - d.getDate() < 5) S.off = 1; }
-const street = () => HOUSES.filter(h => !S.only || h.t === S.only);
+const street = () => HOUSES;
 const cur = () => S.house && house(S.house);
 const pool = () => cur() ? [cur()] : street().filter(fits);
 const dayFree = d => pool().some(h => isFree(h, d));
@@ -64,31 +69,31 @@ const canEnd = d => !!S.from && !S.to && d > S.from && pool().some(h => canBook(
 const state = h => !fits(h) ? 'small' : S.from && S.to ? (canBook(h, S.from, S.to) ? 'free' : 'busy') : S.from ? (isFree(h, S.from) ? 'free' : 'busy') : 'free';
 const SCENE = { w: 2400, h: 1675, l: 40, r: 2056 };
 const pct = (v, of) => (v / of * 100).toFixed(3) + '%';
-const inStreet = h => !S.only || h.t === S.only;
-const status = h => !inStreet(h) ? 'off' : state(h);
-const glow = (h, src, W, H, [x, y, w]) => '<img class="glow glow-' + h.n + '" src="media/' + src + '.jpg?v=6" alt="" loading="lazy" style="left:' + pct(x, W) + ';top:' + pct(y, H) + ';width:' + pct(w, W) + '">';
-const ownShot = h => '<img src="media/house-' + h.n + '-night.jpg?v=6" alt="" loading="lazy">' + glow(h, 'house-' + h.n + '-light', h.own.w, h.own.h, h.own.light);
+const status = state;
+const glow = (h, src, W, H, [x, y, w]) => '<img class="glow glow-' + h.n + '" src="media/' + src + '.jpg?v=7" alt="" loading="lazy" style="left:' + pct(x, W) + ';top:' + pct(y, H) + ';width:' + pct(w, W) + '">';
+const ownShot = h => !h.own.light ? '<img class="lamp glow-' + h.n + '" src="media/house-' + h.n + '-night.jpg?v=7" alt="" loading="lazy">' : '<img src="media/house-' + h.n + '-night.jpg?v=7" alt="" loading="lazy">' + glow(h, 'house-' + h.n + '-light', h.own.w, h.own.h, h.own.light);
 const onScene = HOUSES.filter(h => !h.own), apart = HOUSES.filter(h => h.own);
 function scene() {
   const src = innerWidth < 700 ? 'scene-night-sm' : 'scene-night';
-  return '<div class="cam" id="cam"><img src="media/' + src + '.jpg?v=6" alt="Дома Golden House в снегу, за ними хребет">' + onScene.map(h => glow(h, 'light-' + h.n, SCENE.w, SCENE.h, h.light)).join('') +
+  return '<div class="cam" id="cam"><img src="media/' + src + '.jpg?v=7" alt="Дома Golden House в снегу, за ними хребет">' + onScene.map(h => glow(h, 'light-' + h.n, SCENE.w, SCENE.h, h.light)).join('') +
     onScene.map(h => '<div class="hit" data-hit="' + h.n + '" style="left:' + pct(h.x[0], SCENE.w) + ';width:' + pct(h.x[1] - h.x[0], SCENE.w) + '"></div>').join('') + '</div>' +
     apart.map(h => '<div class="solo-shot" id="solo-' + h.n + '"><div>' + ownShot(h) + '</div></div>').join('');
 }
 function houseTag(h) {
   const st = status(h), t = type(h);
-  const note = st === 'busy' ? 'занят' : st === 'small' || st === 'off' ? 'до ' + t.max + ' гостей' : S.from && S.to ? rub(quote(h, S.from, S.to).total) : 'до ' + t.max + ' гостей';
-  return { st, note, label: 'Дом ' + h.n + ', ' + t.short.toLowerCase() + ', ' + (st === 'busy' ? 'занят на эти даты' : st === 'small' ? 'вмещает только до ' + t.max + ' гостей' : note) };
+  const near = st === 'busy' && S.from && S.to && nearestFor(h, S.from, S.to);
+  const note = st === 'busy' ? (near ? 'свободен ' + range(...near) : 'занят') : st === 'small' ? 'до ' + t.max + ' гостей' : S.from && S.to ? rub(quote(h, S.from, S.to).total) : 'до ' + t.max + ' гостей';
+  return { st, note, near, label: 'Дом ' + h.n + ', ' + t.short.toLowerCase() + ', ' + (st === 'busy' ? 'занят на эти даты' + (near ? ', ' + note : '') : st === 'small' ? 'вмещает только до ' + t.max + ' гостей' : note) };
 }
 function paintStreet() {
   const box = $('#tags'); if (!box) return;
   const tag = h => '<button type="button" class="tag" data-house="' + h.n + '">' + (h.own ? '<span class="pano"><span style="aspect-ratio:' + h.own.w + '/' + h.own.h + ';transform:translateY(-' + h.own.shift + '%)">' + ownShot(h) + '</span></span>' : '') + '<img src="' + img(h.pic) + '" alt="" loading="lazy"><b>' + h.n + '</b><span class="cap"><em></em><small></small></span></button>';
-  if (!box.children.length) box.innerHTML = onScene.map(tag).join('') + (apart.length ? '<p class="apart">Ещё ' + apart.length + ' ' + plural(apart.length, 'дом', 'дома', 'домов') + ' на территории</p>' : '') + '<div class="apart-row">' + apart.map(tag).join('') + '</div>';
+  if (!box.children.length) box.innerHTML = onScene.map(tag).join('') + (apart.length ? '<p class="apart">И ещё ' + apart.length + ' ' + plural(apart.length, 'дом', 'дома', 'домов') + ' на территории</p>' : '') + '<div class="apart-row">' + apart.map(tag).join('') + '</div>';
   HOUSES.forEach(h => {
-    const { st, note, label } = houseTag(h), b = $('[data-house="' + h.n + '"]', box), on = S.house === h.n;
-    b.className = 'tag ' + st + (h.own ? ' own' : ''); b.disabled = st !== 'free'; b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', label); $('.cap small', b).textContent = note; $('.cap em', b).textContent = type(h).short + (on ? ', выбран' : '');
+    const { st, note, near, label } = houseTag(h), b = $('[data-house="' + h.n + '"]', box), on = S.house === h.n;
+    b.className = 'tag ' + st + (h.own ? ' own' : '') + (st === 'free' ? '' : ' dim'); b.disabled = st !== 'free' && !near; b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', label); $('.cap small', b).textContent = note; $('.cap em', b).textContent = type(h).short + (on ? ', выбран' : st === 'busy' ? ', занят' : '');
     $$('.glow-' + h.n).forEach(g => { g.classList.toggle('on', st === 'free'); g.classList.toggle('picked', on); });
-    const hit = $('[data-hit="' + h.n + '"]'); if (hit) hit.classList.toggle('can', st === 'free');
+    const hit = $('[data-hit="' + h.n + '"]'); if (hit) hit.classList.toggle('can', st === 'free' || !!near);
   });
   camera();
 }
@@ -133,7 +138,7 @@ function calendar() {
     '</div><p class="fine">Под числом цена за ночь ' + (cur() ? 'за дом № ' + S.house : 'за самый доступный дом') + ', в тысячах рублей.</p><div class="cal-foot">' + stepper() + '<button type="button" class="btn" data-act="show"' + (n ? '' : ' disabled') + '>' + (S.from && S.to ? 'Показать ' + n + ' ' + plural(n, 'свободный дом', 'свободных дома', 'свободных домов') : 'Выберите даты') + '</button><button type="button" class="round close" data-act="close" aria-label="Закрыть календарь">×</button></div>';
 }
 function stepper() {
-  const max = S.only ? TYPES[S.only].max : MAX;
+  const max = MAX;
   return '<div class="guests"><span>' + gText(S.guests) + '</span><span><button type="button" class="round" data-act="less" aria-label="Меньше гостей"' + (S.guests < 2 ? ' disabled' : '') + '>−</button><button type="button" class="round" data-act="more" aria-label="Больше гостей"' + (S.guests >= max ? ' disabled' : '') + '>+</button></span></div>';
 }
 function bill(q) {
@@ -166,6 +171,7 @@ function order() {
   return '<div class="in or">' + left + '<aside class="sum">' + right + '</aside></div>';
 }
 function litText() {
+  if (S.moved) return S.moved;
   if (!S.from || !S.to) return 'Укажите даты, и в занятых домах погаснет свет.';
   const n = street().filter(h => state(h) === 'free').length, r = range(S.from, S.to);
   if (n) return (n === 1 ? 'Свободен 1 дом' : (n < 5 ? 'Свободны ' : 'Свободно ') + n + ' ' + plural(n, 'дом', 'дома', 'домов')) + ' на ' + r + '. ' + (S.house ? 'Ваш дом № ' + S.house + '.' : n === 1 ? 'Нажмите на него, чтобы выбрать.' : 'Выберите любой, где горит свет.');
@@ -210,8 +216,12 @@ function frameSky() {
   $$('text', v).forEach(t => { t.setAttribute('transform', tall ? 'translate(' + (x + h * r / 2 - 750) + ' 0)' : ''); }); sink();
 }
 function sink() { const g = $('#sun'); if (g) g.setAttribute('transform', 'translate(0 ' + (+g.dataset.y + (calm ? 0 : Math.min(scrollY, 900) * .42)) + ')'); }
+function countText(t) {
+  const l = HOUSES.filter(h => h.t === t.id).map(h => h.n);
+  return 'На базе ' + l.length + ' ' + plural(l.length, 'такой дом', 'таких дома', 'таких домов') + ': № ' + l.slice(0, -1).join(', ') + ' и ' + l.slice(-1) + '.';
+}
 function houseBlock(t, solo) {
-  return '<article class="house" id="h-' + t.id + '"><div class="in house-top"><div><h' + (solo ? '1' : '3') + '>' + t.name + '</h' + (solo ? '1' : '3') + '><p class="lead">' + t.text + '</p></div><div class="cost"><p><small>за дом, за ночь</small><b>от ' + rub(minPrice(t)) + '</b></p><button type="button" class="btn" data-choose="' + t.id + '">Выбрать даты</button></div></div>' +
+  return '<article class="house" id="h-' + t.id + '"><div class="in house-top"><div><h' + (solo ? '1' : '3') + '>' + t.name + '</h' + (solo ? '1' : '3') + '><p class="lead">' + t.text + '</p><p class="count">' + countText(t) + '</p></div><div class="cost"><p><small>за дом, за ночь</small><b>от ' + rub(minPrice(t)) + '</b></p><button type="button" class="btn" data-choose="' + t.id + '">Выбрать даты</button></div></div>' +
     '<div class="film" tabindex="0" role="group" aria-label="' + t.name + ': фотографии, лента листается">' + t.photos.map((p, i) => '<button type="button" data-photo="' + i + '" data-of="' + t.id + '" aria-label="Открыть фото: ' + p[1] + '"><img src="' + img(p[0]) + '" alt="' + p[1] + '"' + (i > 2 ? ' loading="lazy"' : '') + '></button>').join('') + '</div>' +
     '<div class="in house-foot"><dl>' + t.spec.map(x => '<div><dt>' + x[0] + '</dt><dd>' + x[1] + '</dd></div>').join('') + '</dl><div class="arrows"><button type="button" class="round" data-film="-1" aria-label="Предыдущие фото">‹</button><button type="button" class="round" data-film="1" aria-label="Следующие фото">›</button></div></div></article>';
 }
@@ -261,8 +271,8 @@ function render() {
   if (pending) { const id = pending; pending = null; requestAnimationFrame(() => scrollToId(id)); } else scrollTo(0, 0);
 }
 function only(id) {
-  S.only = id; if (id) S.guests = Math.min(S.guests, TYPES[id].max);
-  if (cur() && ((id && cur().t !== id) || !fits(cur()))) S.house = null;
+  S.only = id;
+  if (cur() && !fits(cur())) S.house = null;
   if (S.step === 'form') S.step = 'pick';
 }
 function go(id) { if (S.only && id !== 'booking') { pending = id; if (location.hash === '#home') render(); else location.hash = 'home'; } else scrollToId(id, true); }
@@ -270,9 +280,9 @@ const vio = new IntersectionObserver(es => es.forEach(e => e.isIntersecting ? e.
 const topBar = () => $('.top').classList.toggle('over', !!$('.hero') && scrollY < 40);
 function watch() {
   if (io) io.disconnect(); const seen = new Set();
-  io = new IntersectionObserver(es => { es.forEach(e => e.isIntersecting ? seen.add(e.target) : seen.delete(e.target)); $('#fab').classList.toggle('away', seen.size > 0); }, { rootMargin: '0px 0px -45% 0px' });
+  io = new IntersectionObserver(es => { es.forEach(e => e.isIntersecting ? seen.add(e.target) : seen.delete(e.target)); $('#fab').classList.toggle('away', seen.size > 0); }, { rootMargin: '-90px 0px -45% 0px' });
   $$('video').forEach(v => { if (!calm) vio.observe(v); else v.controls = true; });
-  ['.hero', '#order'].map(s => $(s)).filter(Boolean).forEach(e => io.observe(e));
+  $$('.hero, .stay, #order').forEach(e => io.observe(e));
 }
 let lbI = 0, lbT = 'std';
 function lightbox() {
@@ -290,7 +300,7 @@ function maskTel(el) {
 }
 function setMenu(open) { $('#nav').classList.toggle('open', open); $('#burger').setAttribute('aria-expanded', open); $('#burger').textContent = open ? 'Закрыть' : 'Меню'; }
 const dropHouse = () => { if (cur() && (!fits(cur()) || (S.from && S.to && !canBook(cur(), S.from, S.to)))) S.house = null; };
-function lightUp() { const n = street().find(h => status(h) === 'free'); if (n && !S.house) { camAt = n.n; camera(); showTag(n.n); } }
+function lightUp() { const free = street().filter(h => status(h) === 'free'), n = free.find(h => h.t === S.want) || free[0]; if (n && !S.house) { camAt = n.n; camera(); showTag(n.n); } }
 const ACT = {
   open() { $('#cal').showModal(); }, close() { $('#cal').close(); },
   show() { $('#cal').close(); const top = $('#booking').getBoundingClientRect().top; if (Math.abs(top) > 200) scrollToId('booking', true); setTimeout(lightUp, calm ? 0 : 500); },
@@ -304,6 +314,7 @@ const ACT = {
 const saveForm = () => { const f = $('#form'); if (f) S.f = { name: f.elements.name.value.trim(), tel: f.elements.tel.value, note: f.elements.note.value.trim(), ok: f.elements.ok.checked }; };
 const monthOff = s => { const t = day(TODAY), x = day(s); return Math.max(0, Math.min(lastOff, (x.getFullYear() - t.getFullYear()) * 12 + x.getMonth() - t.getMonth())); };
 document.addEventListener('click', e => {
+  if (e.target.closest('[data-day],[data-act],[data-house],[data-near]')) S.moved = '';
   if (e.target.id === 'cal') { e.target.close(); return; }
   if (e.target.dataset.hit) { const b = $('.tag[data-house="' + e.target.dataset.hit + '"]'); if (b && !b.disabled) b.click(); return; }
   if (e.target.id === 'lb') { e.target.close(); return; }
@@ -313,10 +324,15 @@ document.addEventListener('click', e => {
   if (d.to) { e.preventDefault(); setMenu(false); return go(d.to); }
   if (d.lb !== undefined) return +d.lb ? lbMove(+d.lb) : $('#lb').close();
   if (d.photo !== undefined) { lbI = +d.photo; lbT = d.of; return lightbox(); }
-  if (d.choose) { if (S.only === d.choose) return scrollToId('booking', true); pending = 'booking'; location.hash = 'dom/' + d.choose; return; }
+  if (d.choose) { S.want = d.choose; return ACT.open(); }
   if (d.rev) return revTo(revAt + +d.rev);
   if (d.dot) return revTo(+d.dot);
   if (d.near) { [S.from, S.to] = d.near.split(','); S.house = null; S.off = monthOff(S.from); refresh(); return lightUp(); }
+  if (d.house && state(house(+d.house)) === 'busy') {
+    const h = house(+d.house), was = range(S.from, S.to), x = nearestFor(h, S.from, S.to); if (!x) return;
+    [S.from, S.to] = x; S.house = camAt = h.n; S.step = 'pick'; S.off = monthOff(x[0]); S.moved = 'Дом № ' + h.n + ' занят на ' + was + '. Поставили его ближайшие свободные даты: ' + range(...x) + '.';
+    refresh(); return showTag(h.n);
+  }
   if (d.house) { S.house = S.house === +d.house ? null : +d.house; S.step = 'pick'; if (cur() && S.from && !S.to && !isFree(cur(), S.from)) reset(); if (S.house) camAt = S.house; refresh(); return showTag(+d.house); }
   if (d.day) {
     if (canEnd(d.day)) S.to = d.day; else if (dayFree(d.day)) { S.from = d.day; S.to = null; }
