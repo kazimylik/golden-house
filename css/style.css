@@ -98,7 +98,7 @@ input::placeholder{color:var(--slate)}
 .inside li{padding:.4rem 0;break-inside:avoid}
 .booking{background:#0b1220;color:#fff}
 .booking :focus-visible{outline-color:#fff}
-.scene{position:relative;height:clamp(640px,58vw,1040px);max-height:max(100svh - 122px,600px);overflow:hidden;background:#0f1a30}
+.scene{position:relative;height:49.6vw;max-height:max(100svh - 122px,600px);overflow:hidden;background:#0f1a30}
 .cam{position:absolute;left:0;top:0;transform-origin:0 0;isolation:isolate;transition:transform 1s cubic-bezier(.3,.7,.2,1)}
 .cam>img:first-child{position:absolute;inset:0;width:100%;height:100%}
 .glow{position:absolute;height:auto;mix-blend-mode:screen;opacity:0;transition:opacity 1.1s}
@@ -107,9 +107,9 @@ input::placeholder{color:var(--slate)}
 .hit{position:absolute;top:34%;height:42%}
 .hit.can{cursor:pointer}
 .scene::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(rgb(11 18 32/.55),transparent 34%,transparent 70%,#0b1220)}
-.sky{position:absolute;z-index:1;left:50%;translate:-50% 0;top:clamp(6rem,8vw,7.5rem);display:flex;justify-content:space-between;align-items:flex-end;gap:1rem 3rem;pointer-events:none}
-.sky h2{max-width:9.5em}
-.sky p{max-width:24ch;font-size:1.125rem;line-height:1.45;pointer-events:auto}
+.sky{position:absolute;z-index:1;left:51.5%;width:56%;translate:-50% 0;top:calc(72px + 1.3vw);text-align:center;pointer-events:none}
+.sky h2{font-size:clamp(2.2rem,3.5vw,4.2rem);max-width:none}
+.sky p{margin-top:.5rem;font-size:1.0625rem;line-height:1.4;pointer-events:auto}
 .bar{position:absolute;z-index:2;left:50%;bottom:9.2rem;translate:-50% 0;display:flex;align-items:center;gap:.4rem;background:#fff;color:var(--ink);border-radius:3rem;padding:.5rem;width:max-content}
 .bar .dates{border:0;background:none;text-align:left;padding:.3rem 1.8rem .3rem 1.5rem;line-height:1.3;border-right:1px solid var(--cloud)}
 .bar .dates small,.hero-dates small{display:block;--slate:#55646f}
@@ -117,7 +117,7 @@ input::placeholder{color:var(--slate)}
 .bar .guests{gap:1.2rem;padding:0 1.2rem;white-space:nowrap}
 .bar .round{width:2.6rem;height:2.6rem}
 .bar :focus-visible{outline-color:#2f7de0}
-.tags{position:relative;z-index:1;display:grid;grid-template-columns:8.5fr 10fr 16.5fr 18fr 26fr 21fr;margin-top:-8.2rem;padding:0 0 2.6rem}
+.tags{position:relative;z-index:1;display:grid;grid-template-columns:726fr 394fr 372fr 500fr 762fr 621fr;margin-top:-8.2rem;padding:0 0 2.6rem}
 .tag{border:0;background:none;color:#fff;display:flex;flex-direction:column;align-items:center;text-align:center;line-height:1.3;padding:.4rem 0;min-width:0;transition:opacity .6s}
 .tag img{display:none}
 .tag b{font:400 3.4rem/1 Forum,serif;width:1.45em;height:1.45em;display:grid;place-items:center;border-radius:50%;transition:background-color .3s,color .3s}
@@ -248,7 +248,7 @@ details p{padding:0 2rem 1.3rem 0;color:#e9dfd6}
   .fun-row .snow{grid-column:1/-1}
   .yard ul{grid-template-columns:1fr 1fr}
 }
-@media (max-width:1000px){
+@media (max-width:1200px){
   .or{grid-template-columns:minmax(0,1fr)}
   .fab{display:flex;align-items:center;justify-content:space-between;gap:1rem;position:fixed;z-index:4;inset:auto 0 0;background:#fff;padding:.6rem 1.25rem calc(.6rem + env(safe-area-inset-bottom));box-shadow:0 -6px 24px rgb(29 19 12/.16);transition:transform .3s,visibility .3s}
   .fab p{line-height:1.25}
@@ -257,7 +257,8 @@ details p{padding:0 2rem 1.3rem 0;color:#e9dfd6}
   .fab .btn{min-height:3rem;padding-inline:1.5rem}
   .fab.away{transform:translateY(110%);visibility:hidden}
   .scene{height:clamp(430px,68svh,640px);max-height:none}
-  .sky{top:5.6rem;flex-direction:column;align-items:flex-start;gap:.8rem}
+  .sky{left:50%;width:min(1360px,100% - 2.5rem);top:5rem;text-align:left}
+  .sky h2{font-size:clamp(2rem,5vw,3.4rem);max-width:7.6em;text-wrap:wrap}
   .sky p{max-width:30ch;font-size:1rem}
   .bar{display:none}
   .tags{display:flex;gap:.7rem;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin-top:-3.5rem;padding:0 calc(50vw - min(39vw,170px)) 5.6rem}
@@ -345,5 +346,9 @@ details p{padding:0 2rem 1.3rem 0;color:#e9dfd6}
   .rev-nav{grid-template-columns:1fr}
   .dots{justify-self:center;grid-row:1}
   .foot{padding-bottom:2rem}
+}
+@media (min-width:700px) and (max-width:1200px){
+  .sky{text-align:center}
+  .sky h2{max-width:none;font-size:clamp(2rem,4vw,3rem)}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}

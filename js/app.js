@@ -62,14 +62,14 @@ const pool = () => cur() ? [cur()] : street().filter(fits);
 const dayFree = d => pool().some(h => isFree(h, d));
 const canEnd = d => !!S.from && !S.to && d > S.from && pool().some(h => canBook(h, S.from, d));
 const state = h => !fits(h) ? 'small' : S.from && S.to ? (canBook(h, S.from, S.to) ? 'free' : 'busy') : S.from ? (isFree(h, S.from) ? 'free' : 'busy') : 'free';
-const SCENE = { w: 2400, h: 1675 };
+const SCENE = { w: 3375, h: 1675 };
 const pct = (v, of) => (v / of * 100).toFixed(3) + '%';
 const inStreet = h => !S.only || h.t === S.only;
 const status = h => !inStreet(h) ? 'off' : state(h);
 function scene() {
   const src = innerWidth < 700 ? 'scene-night-sm' : 'scene-night';
-  return '<div class="cam" id="cam"><img src="media/' + src + '.jpg" alt="Ряд домов Golden House в снегу, за ними хребет">' +
-    HOUSES.map(h => { const [x, y, w, hh] = h.light; return '<img class="glow" id="glow-' + h.n + '" src="media/light-' + h.n + '.jpg" alt="" style="left:' + pct(x, SCENE.w) + ';top:' + pct(y, SCENE.h) + ';width:' + pct(w, SCENE.w) + '">'; }).join('') +
+  return '<div class="cam" id="cam"><img src="media/' + src + '.jpg?v=3" alt="Шесть домов Golden House вечером">' +
+    HOUSES.map(h => { const [x, y, w, hh] = h.light; return '<img class="glow" id="glow-' + h.n + '" src="media/light-' + h.n + '.jpg?v=3" alt="" style="left:' + pct(x, SCENE.w) + ';top:' + pct(y, SCENE.h) + ';width:' + pct(w, SCENE.w) + '">'; }).join('') +
     HOUSES.map(h => '<div class="hit" data-hit="' + h.n + '" style="left:' + pct(h.x[0], SCENE.w) + ';width:' + pct(h.x[1] - h.x[0], SCENE.w) + '"></div>').join('') + '</div>';
 }
 function houseTag(h) {
@@ -90,17 +90,17 @@ function paintStreet() {
 }
 let camAt = 5;
 function camera() {
-  const c = $('#cam'); if (!c) return; const b = c.parentElement, w = b.clientWidth, h = b.clientHeight, phone = innerWidth <= 1000;
+  const c = $('#cam'); if (!c) return; const b = c.parentElement, w = b.clientWidth, h = b.clientHeight, phone = innerWidth <= 1200;
   const k = Math.max(w / SCENE.w, h / SCENE.h) * (phone ? 1.12 : 1), f = house(camAt), fx = phone ? (f.x[0] + f.x[1]) / 2 : SCENE.w / 2, fy = phone ? 960 : SCENE.h * .55;
   const x = Math.min(0, Math.max(w - SCENE.w * k, w / 2 - fx * k)), y = Math.min(0, Math.max(h - SCENE.h * k, h * .58 - fy * k));
   c.style.width = SCENE.w * k + 'px'; c.style.height = SCENE.h * k + 'px'; c.style.transform = 'translate(' + x + 'px,' + y + 'px)';
 }
 function followTags() {
-  const box = $('#tags'); if (!box || innerWidth > 1000) return; const mid = box.scrollLeft + box.clientWidth / 2;
+  const box = $('#tags'); if (!box || innerWidth > 1200) return; const mid = box.scrollLeft + box.clientWidth / 2;
   const near = [...box.children].reduce((a, b) => Math.abs(b.offsetLeft + b.offsetWidth / 2 - mid) < Math.abs(a.offsetLeft + a.offsetWidth / 2 - mid) ? b : a);
   if (+near.dataset.house !== camAt) { camAt = +near.dataset.house; camera(); }
 }
-const showTag = n => { const box = $('#tags'), b = box && $('[data-house="' + n + '"]', box); if (b && innerWidth <= 1000) box.scrollTo({ left: b.offsetLeft - (box.clientWidth - b.offsetWidth) / 2, behavior: calm ? 'auto' : 'smooth' }); };
+const showTag = n => { const box = $('#tags'), b = box && $('[data-house="' + n + '"]', box); if (b && innerWidth <= 1200) box.scrollTo({ left: b.offsetLeft - (box.clientWidth - b.offsetWidth) / 2, behavior: calm ? 'auto' : 'smooth' }); };
 function calendar() {
   const t = day(TODAY), ref = cur() || pool().slice().sort((a, b) => type(a).price[0] - type(b).price[0])[0] || street()[0];
   const months = [0, 1].map(i => {
@@ -230,11 +230,7 @@ function home() {
     '<section class="fun" id="fun"><div class="in fun-top"><h2>Чем заняться в&nbsp;Архызе</h2><p>Зимой до подъёмников около десяти минут на машине, прокаты лыж рядом. В тёплое время гости ездят к водопадам, на квадроциклах и верхом.</p></div><div class="in fun-row"><figure class="snow"><img src="media/winter.jpg" alt="Дома в снегу под белым хребтом на рассвете" loading="lazy"><figcaption><h3>Лыжи и сноуборд</h3><p>Вид с базы зимним утром.</p></figcaption></figure>' +
     FUN.map(f => '<figure>' + vid(f[0], f[1]) + '<figcaption><h3>' + f[1] + '</h3><p>' + f[2] + '</p>' + (f[3] ? '<label class="opt"><input type="checkbox" data-extra="' + f[3] + '"' + (S.extras.has(f[3]) ? ' checked' : '') + '>Добавить к брони</label>' : '') + '</figcaption></figure>').join('') + '</div></section>' +
     reviewsBlock() +
-    '<section class="end" id="contacts"><div class="end-pic"><img src="media/autumn.jpg" alt="Крыши домов на фоне осеннего леса" loading="lazy"></div><div class="end-txt"><h2>Как нас найти</h2><p>' + SITE.address + '. Шестьсот метров до остановки «Архыз».</p><a class="tel" href="tel:' + SITE.tel + '">' + SITE.phone + '</a><p>Принимаем гостей круглосуточно. <a href="' + SITE.yandex + '" target="_blank" rel="noopener">Построить маршрут</a></p><iframe title="Golden House на карте" loading="lazy" src="' + mapUrl() + '"></iframe><div id="faq"><h3>Перед поездкой</h3>' + FAQ.map(f => '<details><summary>' + f[0] + '</summary><p>' + f[1] + '</p></details>').join('') + '</div></div></section>';
-}
-function mapUrl() {
-  const [x, y] = SITE.ll.split(',').map(Number);
-  return 'https://www.openstreetmap.org/export/embed.html?bbox=' + [x - .0045, y - .0024, x + .0045, y + .0024].map(n => n.toFixed(5)).join('%2C') + '&layer=mapnik&marker=' + y + '%2C' + x;
+    '<section class="end" id="contacts"><div class="end-pic"><img src="media/autumn.jpg" alt="Крыши домов на фоне осеннего леса" loading="lazy"></div><div class="end-txt"><h2>Как нас найти</h2><p>' + SITE.address + '. Шестьсот метров до остановки «Архыз».</p><a class="tel" href="tel:' + SITE.tel + '">' + SITE.phone + '</a><p>Принимаем гостей круглосуточно. <a href="' + SITE.yandex + '" target="_blank" rel="noopener">Построить маршрут</a></p><iframe title="Golden House на карте" loading="lazy" src="https://yandex.ru/map-widget/v1/?ll=' + SITE.ll + '&z=17&ol=biz&oid=' + SITE.org + '"></iframe><div id="faq"><h3>Перед поездкой</h3>' + FAQ.map(f => '<details><summary>' + f[0] + '</summary><p>' + f[1] + '</p></details>').join('') + '</div></div></section>';
 }
 function typePage(t) {
   return '<section class="stay solo"><div class="in"><a class="link" href="#home" data-to="houses">Все дома</a></div>' + houseBlock(t, true) + '<div class="in"><ul class="inside">' + INSIDE.map(x => '<li>' + x + '</li>').join('') + '</ul><p class="fine">Дома одного вида немного отличаются цветом мебели и отделкой.</p></div></section>' +
@@ -315,7 +311,7 @@ document.addEventListener('click', e => {
     if (canEnd(d.day)) S.to = d.day; else if (dayFree(d.day)) { S.from = d.day; S.to = null; }
     S.step = 'pick'; return refresh();
   }
-  if (d.act) { saveForm(); ACT[d.act](); refresh(); if (d.act === 'form') { $('.sum').scrollIntoView({ block: innerWidth <= 1000 ? 'start' : 'nearest', behavior: calm ? 'auto' : 'smooth' }); $('#form [name=name]').focus({ preventScroll: true }); } }
+  if (d.act) { saveForm(); ACT[d.act](); refresh(); if (d.act === 'form') { $('.sum').scrollIntoView({ block: innerWidth <= 1200 ? 'start' : 'nearest', behavior: calm ? 'auto' : 'smooth' }); $('#form [name=name]').focus({ preventScroll: true }); } }
 });
 document.addEventListener('change', e => {
   const t = e.target;
@@ -327,7 +323,7 @@ document.addEventListener('input', e => { if (e.target.name === 'tel') maskTel(e
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'promo') { e.preventDefault(); $('[data-act=promo]').click(); } if (e.key === 'Escape') setMenu(false); });
 document.addEventListener('submit', e => {
   e.preventDefault(); const f = e.target;
-  if (f.id === 'form') { saveForm(); S.step = 'done'; refresh(); $('.sum').scrollIntoView({ block: innerWidth <= 1000 ? 'start' : 'nearest' }); return; }
+  if (f.id === 'form') { saveForm(); S.step = 'done'; refresh(); $('.sum').scrollIntoView({ block: innerWidth <= 1200 ? 'start' : 'nearest' }); return; }
   if (f.id === 'search') { if (S.from && S.to) ACT.show(); else ACT.open(); }
 });
 addEventListener('scroll', () => { sink(); topBar(); }, { passive: true });
