@@ -125,7 +125,7 @@ function calendar() {
     for (let n = 1; n <= new Date(y, m + 1, 0).getDate(); n++) {
       const d = iso(new Date(y, m, n)), past = d < TODAY, free = dayFree(d), end = canEnd(d), p = price(ref, d);
       const cls = ['d', !past && !free && !end ? 'busy' : '', d === S.from ? 'from' : '', d === S.to ? 'to' : '', S.to && d > S.from && d < S.to ? 'mid' : ''].join(' ');
-      const note = past ? '' : free ? (p / 1000).toLocaleString('ru-RU') + ' т' : end ? 'выезд' : 'занято';
+      const note = past ? '' : free ? p.toLocaleString('ru-RU') : end ? 'выезд' : 'занято';
       cells += '<button type="button" class="' + cls + '" data-day="' + d + '"' + (free || end ? '' : ' disabled') + (d === S.from || d === S.to ? ' aria-pressed="true"' : '') +
         ' aria-label="' + fmt(d) + (past ? '' : free ? ', ' + (cur() ? '' : 'от ') + rub(p) + ' за ночь' : end ? ', только выезд' : ', занято') + '"><b>' + n + '</b><small>' + note + '</small></button>';
     }
@@ -133,9 +133,9 @@ function calendar() {
   }).join('');
   const hint = !S.from ? 'Когда заезжаете?' : !S.to ? 'Когда уезжаете?' : range(S.from, S.to) + ', ' + nText(nights(S.from, S.to).length);
   const n = S.from && S.to ? street().filter(h => state(h) === 'free').length : 0;
-  return '<div class="cal-top"><button type="button" class="round" data-act="prev" aria-label="Предыдущий месяц"' + (S.off <= 0 ? ' disabled' : '') + '>‹</button><p aria-live="polite">' + hint +
+  return '<button type="button" class="round close" data-act="close" aria-label="Закрыть календарь">×</button><div class="cal-top"><button type="button" class="round" data-act="prev" aria-label="Предыдущий месяц"' + (S.off <= 0 ? ' disabled' : '') + '>‹</button><p aria-live="polite">' + hint +
     (S.from ? ' <button type="button" class="link" data-act="clear">Сбросить</button>' : '') + '</p><button type="button" class="round" data-act="next" aria-label="Следующий месяц"' + (S.off >= lastOff ? ' disabled' : '') + '>›</button></div><div class="months">' + months +
-    '</div><p class="fine">Под числом цена за ночь ' + (cur() ? 'за дом № ' + S.house : 'за самый доступный дом') + ', в тысячах рублей.</p><div class="cal-foot">' + stepper() + '<button type="button" class="btn" data-act="show"' + (n ? '' : ' disabled') + '>' + (S.from && S.to ? 'Показать ' + n + ' ' + plural(n, 'свободный дом', 'свободных дома', 'свободных домов') : 'Выберите даты') + '</button><button type="button" class="round close" data-act="close" aria-label="Закрыть календарь">×</button></div>';
+    '</div><p class="fine">Под числом цена в рублях за ночь' + (cur() ? ', дом № ' + S.house : ', самый доступный дом') + '.</p><div class="cal-foot">' + stepper() + '<button type="button" class="btn" data-act="show"' + (n ? '' : ' disabled') + '>' + (S.from && S.to ? 'Показать ' + n + ' ' + plural(n, 'свободный дом', 'свободных дома', 'свободных домов') : 'Выберите даты') + '</button></div>';
 }
 function stepper() {
   const max = MAX;
@@ -156,7 +156,7 @@ function message(q) {
 function order() {
   const h = cur(); if (!h) return '';
   const t = type(h), q = canBook(h, S.from, S.to) ? quote(h, S.from, S.to) : null;
-  const left = '<div class="or-house"><h2>Дом № ' + h.n + '</h2><p class="lead">' + t.text + '</p><div class="or-pics">' + [1, 2, 3, 4].map(i => '<button type="button" data-photo="' + i + '" data-of="' + t.id + '" aria-label="Открыть фото: ' + t.photos[i][1] + '"><img src="' + img(t.photos[i][0]) + '" alt="' + t.photos[i][1] + '"></button>').join('') + '</div><p class="fine">Номера домов, занятые даты, цены весны, лета и Нового года, скидка и предоплата показаны для примера.</p></div>';
+  const left = '<div class="or-house"><h2>Дом № ' + h.n + '</h2><p class="lead">' + t.text + '</p><div class="or-pics">' + (t.id === 'big' ? [0, 2, 3, 6] : [0, 1, 2, 3]).map(i => '<button type="button" data-photo="' + i + '" data-of="' + t.id + '" aria-label="Открыть фото: ' + t.photos[i][1] + '"><img src="' + img(t.photos[i][0]) + '" alt="' + t.photos[i][1] + '"></button>').join('') + '</div><p class="fine">Номера домов, занятые даты, цены весны, лета и Нового года, скидка и предоплата показаны для примера.</p></div>';
   const dates = '<div class="pair"><div><small>Заезд с ' + SITE.checkIn + '</small><b>' + (S.from ? fmt(S.from) : 'не выбран') + '</b></div><div><small>Выезд до ' + SITE.checkOut + '</small><b>' + (S.to ? fmt(S.to) : 'не выбран') + '</b></div></div>';
   let right;
   if (S.step === 'done' && q) right = '<div class="done"><h3>' + (SITE.demo ? 'Так заявку увидит администратор' : 'Заявка готова') + '</h3><p>' + (SITE.demo ? 'Это концепт: дом не забронирован, данные никуда не отправлены.' : 'Отправьте сообщение в WhatsApp, и мы подтвердим даты.') + '</p><pre class="bubble">' + esc(message(q)) + '</pre>' +
@@ -243,7 +243,7 @@ function syncRevs() {
 }
 function home() {
   const opts = Array.from({ length: MAX }, (_, i) => i + 1).map(n => '<option value="' + n + '"' + (n === S.guests ? ' selected' : '') + '>' + gText(n) + '</option>').join('');
-  return '<section class="hero">' + hero() + '<div class="in hero-low"><h1><span class="vh">Golden House. </span>Отдельные дома с террасами в горах Архыза</h1>' +
+  return '<section class="hero">' + hero() + '<div class="in hero-low"><h1><span class="vh">Golden House. </span>Отдельные дома с&nbsp;террасами в&nbsp;горах Архыза</h1>' +
     '<form class="search" id="search"><button type="button" class="hero-dates" data-act="open" aria-label="Выбрать даты"></button><label>Гости<select name="guests">' + opts + '</select></label><button class="btn">Найти свободный дом</button></form></div></section>' +
     '<section class="intro"><div class="in"><img class="i1" src="media/breakfast.jpg" alt="Завтрак на улице с видом на заснеженный хребет"><p>Завтракать можно на&nbsp;улице с&nbsp;видом на&nbsp;хребет. Вечером на&nbsp;террасах горят гирлянды, а&nbsp;во&nbsp;дворе разводят костёр.</p><img class="i2" src="media/night.jpg" alt="Ряд домов с гирляндами на террасах ночью"></div></section>' +
     '<section class="stay" id="houses"><div class="in"><h2>Дома на&nbsp;четверых и&nbsp;на&nbsp;семерых</h2></div>' + houseBlock(TYPES.std) + houseBlock(TYPES.big) + '</section>' + bookingBlock() +
@@ -290,6 +290,9 @@ function lightbox() {
   d.innerHTML = '<figure><img src="' + img(p[lbI][0]) + '" alt="' + p[lbI][1] + '"><figcaption>' + p[lbI][1] + ', ' + (lbI + 1) + ' из ' + p.length + '</figcaption></figure><button type="button" class="round prev" data-lb="-1" aria-label="Предыдущее фото">‹</button><button type="button" class="round next" data-lb="1" aria-label="Следующее фото">›</button><button type="button" class="round close" data-lb="0" aria-label="Закрыть">×</button>';
   if (!d.open) d.showModal();
 }
+let swipeX = null;
+$('#lb').addEventListener('touchstart', e => { swipeX = e.touches.length === 1 ? e.touches[0].clientX : null; }, { passive: true });
+$('#lb').addEventListener('touchend', e => { if (swipeX === null) return; const dx = e.changedTouches[0].clientX - swipeX; swipeX = null; if (Math.abs(dx) > 45) lbMove(dx < 0 ? 1 : -1); }, { passive: true });
 const lbMove = n => { const len = TYPES[lbT].photos.length; lbI = (lbI + n + len) % len; lightbox(); };
 $('#lb').addEventListener('keydown', e => { if (e.key === 'ArrowRight') lbMove(1); if (e.key === 'ArrowLeft') lbMove(-1); });
 const digits = v => { let d = v.replace(/\D/g, ''); if (/^[78]/.test(d)) d = d.slice(1); return d.slice(0, 10); };
@@ -304,7 +307,10 @@ function lightUp() { const free = street().filter(h => status(h) === 'free'), n 
 const ACT = {
   open() { $('#cal').showModal(); }, close() { $('#cal').close(); },
   show() { $('#cal').close(); const top = $('#booking').getBoundingClientRect().top; if (Math.abs(top) > 200) scrollToId('booking', true); setTimeout(lightUp, calm ? 0 : 500); },
-  street() { setTimeout(() => scrollToId('booking', true)); },
+  street() {
+    if (!isPhone() || Math.abs($('#booking').getBoundingClientRect().top) > 160) return void setTimeout(() => scrollToId('booking', true));
+    if (state(house(camAt)) === 'free') S.house = camAt; else setTimeout(lightUp);
+  },
   order() { setTimeout(() => scrollToId('order', true)); },
   prev() { S.off--; }, next() { S.off++; }, clear() { reset(); }, less() { S.guests--; }, more() { S.guests++; dropHouse(); if (S.from && !pool().some(h => S.to ? canBook(h, S.from, S.to) : isFree(h, S.from))) reset(); },
   form() { S.step = 'form'; }, back() { S.step = 'pick'; }, nopromo() { S.promo = ''; },

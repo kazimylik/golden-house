@@ -369,7 +369,6 @@ details p{padding:0 2rem 1.3rem 0;color:#e9dfd6}
   .what{font-size:1.0625rem;padding-bottom:1.1rem}
   .rev-nav{grid-template-columns:1fr}
   .dots{justify-self:center;grid-row:1}
-  .foot{padding-bottom:2rem}
 }
 @media (min-width:700px) and (max-width:1200px){
   .bk-top{position:static;padding:1.3rem 0}
@@ -385,5 +384,45 @@ details p{padding:0 2rem 1.3rem 0;color:#e9dfd6}
   .solo-shot.on{opacity:1}
   .solo-shot>div{position:absolute;left:0;top:0;isolation:isolate}
   .solo-shot img:first-child{width:100%;height:100%}
+}
+html:has(dialog[open]){overflow:hidden}
+.rev a[target],.end-txt p a{display:inline-block;padding:.6rem 0}
+@media (max-width:1200px){
+  .foot{padding-bottom:calc(6.5rem + env(safe-area-inset-bottom))}
+}
+@media (max-width:860px){
+  .search label{font-weight:400;line-height:1.45;font-size:.8125rem;align-self:stretch}
+  .search select{margin-left:-4px!important;min-height:1.6rem!important;height:1.6rem}
+  .house-foot dl div:last-child:nth-child(odd){grid-column:1/-1}
+  .sky h2,.sky p{text-shadow:0 1px 14px rgb(11 18 32/.8)}
+  .end-txt p a{padding:.7rem 0}
+}
+@media (max-height:480px) and (max-width:1000px) and (orientation:landscape){
+  .hero{min-height:560px}
+  .scene{height:max(320px,calc(30.5vw + 100px))}
+  #cal{max-height:96dvh}
+  .d{min-height:2.4rem}
+}
+@media (max-width:1000px){
+  #cal{padding-bottom:0}
+  .cal-foot{position:sticky;bottom:0;background:#fff;padding:.7rem 0 calc(1rem + env(safe-area-inset-bottom))}
+  #cal .close{z-index:1}
+}
+@media (max-width:699px) and (max-height:700px){
+  .scene{height:max(330px,100svh - 235px)}
+}
+@media (max-width:699px){
+  .bk-top{top:1.6rem}
+}
+@media (max-width:360px){
+  .search{grid-template-columns:1.75fr 1fr}
+  .hero-dates span,.search label{padding:.35rem .5rem}
+  .search select{font-size:1rem}
+  .tag{flex-basis:84vw}
+  .tag.own{flex-basis:84vw}
+  .tag>img{width:4.4rem;height:4.4rem}
+  .cost b{font-size:1.75rem}
+  .cost .btn{padding-inline:1.1rem;white-space:nowrap}
+  .fab .btn{padding-inline:1.1rem}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
