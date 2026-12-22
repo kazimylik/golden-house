@@ -230,7 +230,11 @@ function home() {
     '<section class="fun" id="fun"><div class="in fun-top"><h2>Чем заняться в&nbsp;Архызе</h2><p>Зимой до подъёмников около десяти минут на машине, прокаты лыж рядом. В тёплое время гости ездят к водопадам, на квадроциклах и верхом.</p></div><div class="in fun-row"><figure class="snow"><img src="media/winter.jpg" alt="Дома в снегу под белым хребтом на рассвете" loading="lazy"><figcaption><h3>Лыжи и сноуборд</h3><p>Вид с базы зимним утром.</p></figcaption></figure>' +
     FUN.map(f => '<figure>' + vid(f[0], f[1]) + '<figcaption><h3>' + f[1] + '</h3><p>' + f[2] + '</p>' + (f[3] ? '<label class="opt"><input type="checkbox" data-extra="' + f[3] + '"' + (S.extras.has(f[3]) ? ' checked' : '') + '>Добавить к брони</label>' : '') + '</figcaption></figure>').join('') + '</div></section>' +
     reviewsBlock() +
-    '<section class="end" id="contacts"><div class="end-pic"><img src="media/autumn.jpg" alt="Крыши домов на фоне осеннего леса" loading="lazy"></div><div class="end-txt"><h2>Как нас найти</h2><p>' + SITE.address + '. Шестьсот метров до остановки «Архыз».</p><a class="tel" href="tel:' + SITE.tel + '">' + SITE.phone + '</a><p>Принимаем гостей круглосуточно. <a href="' + SITE.yandex + '" target="_blank" rel="noopener">Построить маршрут</a></p><button type="button" class="btn ghost" id="map">Показать карту</button><div id="faq"><h3>Перед поездкой</h3>' + FAQ.map(f => '<details><summary>' + f[0] + '</summary><p>' + f[1] + '</p></details>').join('') + '</div></div></section>';
+    '<section class="end" id="contacts"><div class="end-pic"><img src="media/autumn.jpg" alt="Крыши домов на фоне осеннего леса" loading="lazy"></div><div class="end-txt"><h2>Как нас найти</h2><p>' + SITE.address + '. Шестьсот метров до остановки «Архыз».</p><a class="tel" href="tel:' + SITE.tel + '">' + SITE.phone + '</a><p>Принимаем гостей круглосуточно. <a href="' + SITE.yandex + '" target="_blank" rel="noopener">Построить маршрут</a></p><iframe title="Golden House на карте" loading="lazy" src="' + mapUrl() + '"></iframe><div id="faq"><h3>Перед поездкой</h3>' + FAQ.map(f => '<details><summary>' + f[0] + '</summary><p>' + f[1] + '</p></details>').join('') + '</div></div></section>';
+}
+function mapUrl() {
+  const [x, y] = SITE.ll.split(',').map(Number);
+  return 'https://www.openstreetmap.org/export/embed.html?bbox=' + [x - .0045, y - .0024, x + .0045, y + .0024].map(n => n.toFixed(5)).join('%2C') + '&layer=mapnik&marker=' + y + '%2C' + x;
 }
 function typePage(t) {
   return '<section class="stay solo"><div class="in"><a class="link" href="#home" data-to="houses">Все дома</a></div>' + houseBlock(t, true) + '<div class="in"><ul class="inside">' + INSIDE.map(x => '<li>' + x + '</li>').join('') + '</ul><p class="fine">Дома одного вида немного отличаются цветом мебели и отделкой.</p></div></section>' +
@@ -298,7 +302,6 @@ document.addEventListener('click', e => {
   if (e.target.id === 'lb') { e.target.close(); return; }
   const t = e.target.closest('button,a'); if (!t) return; const d = t.dataset;
   if (t.id === 'burger') return setMenu(!$('#nav').classList.contains('open'));
-  if (t.id === 'map') { t.outerHTML = '<iframe title="Golden House на карте" src="https://yandex.ru/map-widget/v1/?ll=' + SITE.ll + '&z=16&ol=biz&oid=' + SITE.org + '"></iframe>'; return; }
   if (d.film) { const f = $('.film', t.closest('.house')); f.scrollBy({ left: d.film * f.clientWidth * .7, behavior: calm ? 'auto' : 'smooth' }); return; }
   if (d.to) { e.preventDefault(); setMenu(false); return go(d.to); }
   if (d.lb !== undefined) return +d.lb ? lbMove(+d.lb) : $('#lb').close();
